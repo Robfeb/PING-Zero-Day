@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
-import { getHighScore, isWizardSeen, setWizardSeen, getProgress, isStageUnlocked } from '../utils/storage';
+import { getHighScore, isWizardSeen, setWizardSeen, getProgress } from '../utils/storage';
 import { WORLDS } from '../config/themes';
 import { GAME_WIDTH, GAME_HEIGHT } from '../config/constants';
 import type { WorldId, GameMode } from '../config/constants';
 import { SynthAudio } from '../audio/SynthAudio';
-import { t, getLang, setLang, type Lang } from '../i18n/translations';
+import { getLang, setLang, type Lang } from '../i18n/translations';
 
 export class MenuScene extends Phaser.Scene {
   private world: WorldId = 'cybersec';
