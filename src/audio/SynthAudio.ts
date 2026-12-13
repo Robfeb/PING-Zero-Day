@@ -1,5 +1,5 @@
 import type { WorldId } from '../config/constants';
-import { getSettings } from '../utils/storage';
+import { getSettings, getMixMode, getBgmVolume, getSfxVolume, type MixMode } from '../utils/storage';
 
 export interface MusicTrack {
   id: string;
@@ -66,6 +66,32 @@ export class SynthAudio {
   private musicTimer?: number;
   private musicStep = 0;
   private currentTrack: MusicTrack = TRACKS[0];
+  private bgmGain?: GainNode;
+  private sfxGain?: GainNode;
+
+  private getMixRatios(): { bgm: number; sfx: number } {
+    const mode = getMixMode();
+    const bgmVol = getBgmVolume() / 100;
+    const sfxVol = getSfxVolume() / 100;
+    if (mode === 'bgm') return { bgm: bgmVol * 1.3, sfx: sfxVol * 0.7 };
+    if (mode === 'sfx') return { bgm: bgmVol * 0.6, sfx: sfxVol * 1.3 };
+    return { bgm: bgmVol, sfx: sfxVol };
+  }
+
+  private ensureGains(): void {
+    this.context ??= new AudioContext();
+    if (!this.bgmGain) {
+      this.bgmGain = this.context.createGain();
+      this.bgmGain.connect(this.context.destination);
+    }
+    if (!this.sfxGain) {
+      this.sfxGain = this.context.createGain();
+      this.sfxGain.connect(this.context.destination);
+    }
+    const ratios = this.getMixRatios();
+    this.bgmGain.gain.value = ratios.bgm;
+    this.sfxGain.gain.value = ratios.sfx;
+  }
 
   private tone(
     frequency: number,
@@ -77,15 +103,26 @@ export class SynthAudio {
     const settings = getSettings();
     if (!settings.sfx && !destination) return;
     this.context ??= new AudioContext();
+    this.ensureGains();
     const osc = this.context.createOscillator();
     const gain = this.context.createGain();
     osc.type = type;
     osc.frequency.value = frequency;
     gain.gain.setValueAtTime(volume, this.context.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, this.context.currentTime + duration);
-    osc.connect(gain).connect(this.context.destination);
+    // Route BGM tones to bgmGain, SFX to sfxGain
+    const dest = destination ? this.bgmGain! : this.sfxGain!;
+    osc.connect(gain).connect(dest);
     osc.start();
     osc.stop(this.context.currentTime + duration);
+  }
+
+  setMixMode(_mode: MixMode): void {
+    this.ensureGains();
+  }
+
+  refreshVolumes(): void {
+    if (this.context) this.ensureGains();
   }
 
   unlock(): void {

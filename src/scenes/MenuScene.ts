@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
-import { getHighScore } from '../utils/storage';
+import { getHighScore, isWizardSeen, setWizardSeen, getProgress, isStageUnlocked } from '../utils/storage';
 import { WORLDS } from '../config/themes';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config/constants';
 import type { WorldId, GameMode } from '../config/constants';
 import { SynthAudio } from '../audio/SynthAudio';
+import { t, getLang, setLang, type Lang } from '../i18n/translations';
 
 export class MenuScene extends Phaser.Scene {
   private world: WorldId = 'cybersec';
@@ -11,6 +13,7 @@ export class MenuScene extends Phaser.Scene {
   private focusedAction: 'deploy' | 'wizard' = 'deploy';
   private currentWizardStep = 0;
   private audio = new SynthAudio();
+  private lang: Lang = getLang();
   private readonly worldList: WorldId[] = ['cybersec', 'ai', 'devops'];
   private readonly modeList: GameMode[] = ['campaign', 'endless'];
 
@@ -40,18 +43,18 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
-    const cx = 480;
+    const cx = GAME_WIDTH / 2;
     this.cameras.main.setBackgroundColor('#040812');
 
     // 1. Dynamic Animated Synthwave Floor Grid
     const grid = this.add.graphics().setDepth(-5);
     grid.lineStyle(1, 0x00f0ff, 0.14);
-    const horizonY = 320;
-    for (let y = horizonY; y <= 540; y += Math.max(10, (y - horizonY) * 0.45)) {
-      grid.lineBetween(0, y, 960, y);
+    const horizonY = GAME_HEIGHT * 0.44;
+    for (let y = horizonY; y <= GAME_HEIGHT; y += Math.max(10, (y - horizonY) * 0.45)) {
+      grid.lineBetween(0, y, GAME_WIDTH, y);
     }
-    for (let x = -150; x <= 1110; x += 60) {
-      grid.lineBetween(cx + (x - cx) * 0.12, horizonY, x, 540);
+    for (let x = -200; x <= GAME_WIDTH + 200; x += 80) {
+      grid.lineBetween(cx + (x - cx) * 0.12, horizonY, x, GAME_HEIGHT);
     }
 
     // Drifting Cyber Particles
@@ -73,9 +76,9 @@ export class MenuScene extends Phaser.Scene {
     // 2. High-Impact Retro Arcade Neon Logo
     // Chromatic glitch shadow
     this.add
-      .text(cx + 3, 44, 'PING!', {
+      .text(cx + 4, 58, 'PING!', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '56px',
+        fontSize: '72px',
         color: '#ff007f',
         fontStyle: '900',
       })
@@ -84,21 +87,21 @@ export class MenuScene extends Phaser.Scene {
 
     // Main Logo
     this.add
-      .text(cx, 42, 'PING!', {
+      .text(cx, 56, 'PING!', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '56px',
+        fontSize: '72px',
         color: '#00f0ff',
         fontStyle: '900',
         stroke: '#020b16',
-        strokeThickness: 6,
+        strokeThickness: 8,
       })
       .setOrigin(0.5);
 
     // Subtitle
     this.add
-      .text(cx, 90, 'ZERO-DAY // CYBERNETIC ARCADE PROTOCOL', {
+      .text(cx, 120, 'ZERO-DAY // CYBERNETIC ARCADE PROTOCOL', {
         fontFamily: "'Share Tech Mono', monospace",
-        fontSize: '14px',
+        fontSize: '17px',
         color: '#ff2a55',
         fontStyle: 'bold',
       })
@@ -106,23 +109,23 @@ export class MenuScene extends Phaser.Scene {
 
     // 3. SELECT SECTOR (World Cards)
     this.add
-      .text(cx, 132, 'SELECT TARGET SECTOR', {
+      .text(cx, 175, 'SELECT TARGET SECTOR', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '12px',
+        fontSize: '14px',
         color: '#9aa8b8',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     const worldIds: WorldId[] = ['cybersec', 'ai', 'devops'];
-    const cardWidth = 270;
-    const cardHeight = 110;
-    const startX = cx - (cardWidth * 1.5 + 20) + cardWidth / 2;
+    const cardWidth = 340;
+    const cardHeight = 140;
+    const startX = cx - (cardWidth * 1.5 + 25) + cardWidth / 2;
 
     worldIds.forEach((id, idx) => {
       const theme = WORLDS[id];
-      const cardX = startX + idx * (cardWidth + 20);
-      const cardY = 205;
+      const cardX = startX + idx * (cardWidth + 25);
+      const cardY = 270;
 
       const container = this.add.container(cardX, cardY);
       const bg = this.add.graphics();
@@ -130,9 +133,9 @@ export class MenuScene extends Phaser.Scene {
 
       // Title
       const title = this.add
-        .text(0, -32, theme.name, {
+        .text(0, -42, theme.name, {
           fontFamily: "'Orbitron', sans-serif",
-          fontSize: '15px',
+          fontSize: '18px',
           color: '#ffffff',
           fontStyle: 'bold',
         })
@@ -141,21 +144,21 @@ export class MenuScene extends Phaser.Scene {
 
       // Shortcut Number Badge [ 1 / 2 / 3 ]
       const badge = this.add
-        .text(cardWidth / 2 - 12, -cardHeight / 2 + 10, `[ ${idx + 1} ]`, {
+        .text(cardWidth / 2 - 14, -cardHeight / 2 + 12, `[ ${idx + 1} ]`, {
           fontFamily: "'Share Tech Mono', monospace",
-          fontSize: '11px',
+          fontSize: '13px',
           color: theme.accentHex,
           backgroundColor: '#040b16dd',
-          padding: { x: 5, y: 2 },
+          padding: { x: 6, y: 3 },
         })
         .setOrigin(1, 0);
       container.add(badge);
 
       // Weapon
       const weapon = this.add
-        .text(0, -8, `WEAPON: ${theme.weapon}`, {
+        .text(0, -10, `WEAPON: ${theme.weapon}`, {
           fontFamily: "'Share Tech Mono', monospace",
-          fontSize: '11px',
+          fontSize: '13px',
           color: theme.accentHex,
         })
         .setOrigin(0.5);
@@ -163,9 +166,9 @@ export class MenuScene extends Phaser.Scene {
 
       // Target
       const target = this.add
-        .text(0, 12, `THREAT: ${theme.target}`, {
+        .text(0, 16, `THREAT: ${theme.target}`, {
           fontFamily: "'Share Tech Mono', monospace",
-          fontSize: '10px',
+          fontSize: '12px',
           color: '#8da0b4',
         })
         .setOrigin(0.5);
@@ -174,9 +177,9 @@ export class MenuScene extends Phaser.Scene {
       // High Score label inside card
       const hiScore = getHighScore(id, this.mode);
       const hi = this.add
-        .text(0, 32, `RECORD: ${String(hiScore).padStart(6, '0')}`, {
+        .text(0, 42, `RECORD: ${String(hiScore).padStart(6, '0')}`, {
           fontFamily: "'Orbitron', monospace",
-          fontSize: '10px',
+          fontSize: '12px',
           color: '#ffd700',
         })
         .setOrigin(0.5);
@@ -201,28 +204,28 @@ export class MenuScene extends Phaser.Scene {
 
     // 4. SELECT PROTOCOL (Mode Buttons)
     this.add
-      .text(cx, 285, 'EXECUTION PROTOCOL', {
+      .text(cx, 380, 'EXECUTION PROTOCOL', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '12px',
+        fontSize: '14px',
         color: '#9aa8b8',
         fontStyle: 'bold',
       })
       .setOrigin(0.5);
 
     const modes: Array<{ id: GameMode; label: string; shortcut: string; x: number }> = [
-      { id: 'campaign', label: 'CAMPAIGN // 5 STAGES', shortcut: '[ C ]', x: cx - 140 },
-      { id: 'endless', label: 'ENDLESS // SURVIVAL', shortcut: '[ E ]', x: cx + 140 },
+      { id: 'campaign', label: 'CAMPAIGN // 5 STAGES', shortcut: '[ C ]', x: cx - 180 },
+      { id: 'endless', label: 'ENDLESS // SURVIVAL', shortcut: '[ E ]', x: cx + 180 },
     ];
 
     modes.forEach((m) => {
       const bg = this.add.graphics();
       const text = this.add
-        .text(m.x, 320, `${m.shortcut} ${m.label}`, {
+        .text(m.x, 425, `${m.shortcut} ${m.label}`, {
           fontFamily: "'Orbitron', monospace",
-          fontSize: '12px',
+          fontSize: '14px',
           color: '#ffffff',
           fontStyle: 'bold',
-          padding: { x: 16, y: 8 },
+          padding: { x: 20, y: 10 },
         })
         .setOrigin(0.5)
         .setInteractive();
@@ -239,9 +242,9 @@ export class MenuScene extends Phaser.Scene {
 
     // High Score Summary Bar
     this.highText = this.add
-      .text(cx, 375, '', {
+      .text(cx, 495, '', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '13px',
+        fontSize: '15px',
         color: '#ffd700',
         fontStyle: 'bold',
       })
@@ -249,13 +252,13 @@ export class MenuScene extends Phaser.Scene {
 
     // 5. Pulsing "DEPLOY SYSTEM" Button
     this.launchBtn = this.add
-      .text(cx, 435, '▶ DEPLOY SYSTEM [ ENTER ]', {
+      .text(cx, 575, '▶ DEPLOY SYSTEM [ ENTER ]', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '16px',
+        fontSize: '20px',
         color: '#050c18',
         backgroundColor: '#00f0ff',
         fontStyle: 'bold',
-        padding: { x: 26, y: 10 },
+        padding: { x: 32, y: 13 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -280,14 +283,14 @@ export class MenuScene extends Phaser.Scene {
 
     // 6. Interactive "HOW TO PLAY / SYSTEM BOOTCAMP" Button
     this.wizardBtn = this.add
-      .text(cx, 488, '? HOW TO PLAY // SYSTEM BOOTCAMP [ H ]', {
+      .text(cx, 645, '? HOW TO PLAY // SYSTEM BOOTCAMP [ H ]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '11px',
+        fontSize: '13px',
         color: '#00f0ff',
         backgroundColor: '#071626',
         stroke: '#00f0ff',
         strokeThickness: 1,
-        padding: { x: 16, y: 6 },
+        padding: { x: 20, y: 8 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -306,21 +309,145 @@ export class MenuScene extends Phaser.Scene {
       this.openWizard(0);
     });
 
+    // 6b. Utility buttons: Language, Fullscreen, Share
+    const utilY = 690;
+    const utilBtnStyle = {
+      fontFamily: "'Orbitron', monospace",
+      fontSize: '11px',
+      color: '#00f0ff',
+      backgroundColor: '#071626',
+      padding: { x: 12, y: 5 },
+    };
+
+    const langBtn = this.add
+      .text(cx - 240, utilY, `LANGUAGE [${this.lang.toUpperCase()}]`, { ...utilBtnStyle })
+      .setOrigin(0.5)
+      .setInteractive();
+    langBtn.on('pointerover', () => langBtn.setBackgroundColor('#102d4e'));
+    langBtn.on('pointerout', () => langBtn.setBackgroundColor('#071626'));
+    langBtn.on('pointerdown', () => {
+      this.lang = this.lang === 'es' ? 'en' : 'es';
+      setLang(this.lang);
+      langBtn.setText(`LANGUAGE [${this.lang.toUpperCase()}]`);
+      this.refreshTexts();
+    });
+
+    const fullBtn = this.add
+      .text(cx, utilY, '⛶ FULLSCREEN [F]', { ...utilBtnStyle })
+      .setOrigin(0.5)
+      .setInteractive();
+    fullBtn.on('pointerover', () => fullBtn.setBackgroundColor('#102d4e'));
+    fullBtn.on('pointerout', () => fullBtn.setBackgroundColor('#071626'));
+    fullBtn.on('pointerdown', () => {
+      if (this.scale.isFullscreen) {
+        this.scale.stopFullscreen();
+        fullBtn.setText('⛶ FULLSCREEN [F]');
+      } else {
+        this.scale.startFullscreen();
+        fullBtn.setText('⛶ EXIT FULL [F]');
+      }
+    });
+    this.input.keyboard?.on('keydown-F', () => {
+      if (this.scale.isFullscreen) this.scale.stopFullscreen();
+      else this.scale.startFullscreen();
+    });
+
+    const shareBtn = this.add
+      .text(cx + 240, utilY, 'SHARE', { ...utilBtnStyle })
+      .setOrigin(0.5)
+      .setInteractive();
+    shareBtn.on('pointerover', () => shareBtn.setBackgroundColor('#102d4e'));
+    shareBtn.on('pointerout', () => shareBtn.setBackgroundColor('#071626'));
+    shareBtn.on('pointerdown', async () => {
+      const shareData = { title: 'PING! Zero-Day', url: window.location.href };
+      if (navigator.share) {
+        try { await navigator.share(shareData); } catch { /* user cancelled */ }
+      } else {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          shareBtn.setText('COPIED!');
+          this.time.delayedCall(1200, () => shareBtn.setText('SHARE'));
+        } catch { /* clipboard unavailable */ }
+      }
+    });
+
     // 7. Keyboard Navigation Hint Bar
     this.add
       .text(
         cx,
-        522,
+        695,
         '[ ▲/▼/W/S ] ROW   [ ◀/▶/A/D ] OPTION   [ 1/2/3 ] SECTOR   [ C/E ] MODE   [ ENTER ] CONFIRM',
         {
           fontFamily: "'Share Tech Mono', monospace",
-          fontSize: '11px',
+          fontSize: '13px',
           color: '#65829d',
           backgroundColor: '#030812cc',
-          padding: { x: 12, y: 3 },
+          padding: { x: 14, y: 4 },
         },
       )
       .setOrigin(0.5);
+
+    // Audio Mix Mode + Volume controls (Gate 3.1 + 3.4)
+    const audioY = 665;
+    const mixModes: Array<{ id: 'balanced' | 'bgm' | 'sfx'; label: string }> = [
+      { id: 'balanced', label: 'MIX: BALANCED' },
+      { id: 'bgm', label: 'MIX: BGM+' },
+      { id: 'sfx', label: 'MIX: SFX+' },
+    ];
+    let mixIdx = mixModes.findIndex((m) => m.id === (localStorage.getItem('pingzero_mix') ?? 'balanced'));
+    if (mixIdx < 0) mixIdx = 0;
+    const mixBtn = this.add
+      .text(cx - 180, audioY, mixModes[mixIdx].label, {
+        fontFamily: "'Orbitron', monospace",
+        fontSize: '10px',
+        color: '#7cff6b',
+        backgroundColor: '#0a1626',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setInteractive();
+    mixBtn.on('pointerdown', () => {
+      mixIdx = (mixIdx + 1) % mixModes.length;
+      mixBtn.setText(mixModes[mixIdx].label);
+      localStorage.setItem('pingzero_mix', mixModes[mixIdx].id);
+      this.audio.setMixMode(mixModes[mixIdx].id);
+    });
+
+    const bgmVol = this.add
+      .text(cx + 20, audioY, `BGM ${localStorage.getItem('pingzero_vol_bgm') ?? '70'}%`, {
+        fontFamily: "'Orbitron', monospace",
+        fontSize: '10px',
+        color: '#c77dff',
+        backgroundColor: '#0a1626',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setInteractive();
+    bgmVol.on('pointerdown', () => {
+      const cur = Number(localStorage.getItem('pingzero_vol_bgm') ?? 70);
+      const next = (cur + 10) % 110;
+      localStorage.setItem('pingzero_vol_bgm', String(next));
+      bgmVol.setText(`BGM ${next}%`);
+      this.audio.refreshVolumes();
+    });
+
+    const sfxVol = this.add
+      .text(cx + 160, audioY, `SFX ${localStorage.getItem('pingzero_vol_sfx') ?? '80'}%`, {
+        fontFamily: "'Orbitron', monospace",
+        fontSize: '10px',
+        color: '#00f0ff',
+        backgroundColor: '#0a1626',
+        padding: { x: 10, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setInteractive();
+    sfxVol.on('pointerdown', () => {
+      const cur = Number(localStorage.getItem('pingzero_vol_sfx') ?? 80);
+      const next = (cur + 10) % 110;
+      localStorage.setItem('pingzero_vol_sfx', String(next));
+      sfxVol.setText(`SFX ${next}%`);
+      this.audio.refreshVolumes();
+    });
 
     // Keyboard Navigation Event Listeners
     this.input.keyboard?.on('keydown-UP', () => this.navigateRow(-1));
@@ -350,6 +477,18 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ESC', () => this.handleEscape());
 
     this.updateSelection();
+
+    // Auto-open wizard on first launch (Gate 1.4)
+    if (!isWizardSeen()) {
+      this.time.delayedCall(400, () => {
+        this.openWizard(0);
+        setWizardSeen();
+      });
+    }
+  }
+
+  private refreshTexts(): void {
+    this.updateSelection();
   }
 
   private openWizard(step: number): void {
@@ -359,16 +498,16 @@ export class MenuScene extends Phaser.Scene {
       this.wizardContainer = undefined;
     }
 
-    const cx = 480;
-    const cy = 270;
-    const w = 700;
-    const h = 430;
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const w = 900;
+    const h = 560;
 
     this.wizardContainer = this.add.container(0, 0).setDepth(200);
 
     // Dimmed background backdrop
     const backdrop = this.add
-      .rectangle(cx, cy, 960, 540, 0x020610, 0.92)
+      .rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x020610, 0.92)
       .setInteractive();
     this.wizardContainer.add(backdrop);
 
@@ -394,13 +533,13 @@ export class MenuScene extends Phaser.Scene {
 
     // Modal Title Bar
     const title = this.add
-      .text(cx, cy - h / 2 + 28, 'SYSTEM BOOTCAMP // OPERATIVE PROTOCOL', {
+      .text(cx, cy - h / 2 + 36, 'SYSTEM BOOTCAMP // OPERATIVE PROTOCOL', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '16px',
+        fontSize: '20px',
         color: '#00f0ff',
         fontStyle: '900',
         stroke: '#000000',
-        strokeThickness: 3,
+        strokeThickness: 4,
       })
       .setOrigin(0.5);
     this.wizardContainer.add(title);
@@ -411,9 +550,9 @@ export class MenuScene extends Phaser.Scene {
       dotStr += i === step ? '●  ' : '○  ';
     }
     const dots = this.add
-      .text(cx, cy - h / 2 + 52, `STAGE ${step + 1} OF 4   [ ${dotStr.trim()} ]`, {
+      .text(cx, cy - h / 2 + 68, `STAGE ${step + 1} OF 4   [ ${dotStr.trim()} ]`, {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '11px',
+        fontSize: '14px',
         color: '#ffd700',
         fontStyle: 'bold',
       })
@@ -421,7 +560,7 @@ export class MenuScene extends Phaser.Scene {
     this.wizardContainer.add(dots);
 
     // Step Specific Content
-    const contentBoxY = cy - 40;
+    const contentBoxY = cy - 50;
 
     if (step === 0) {
       // 1. Controls & Plasma Jump
@@ -746,8 +885,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private updateSelection(): void {
-    const cardWidth = 270;
-    const cardHeight = 110;
+    const cardWidth = 340;
+    const cardHeight = 140;
 
     (Object.keys(this.cards) as WorldId[]).forEach((id) => {
       const card = this.cards[id];
@@ -868,6 +1007,12 @@ export class MenuScene extends Phaser.Scene {
 
   private startGame(): void {
     this.audio.playPowerUp();
-    this.scene.start('Game', { world: this.world, mode: this.mode });
+    let startStage = 1;
+    if (this.mode === 'campaign') {
+      const progress = getProgress();
+      const cleared = progress[this.world as keyof typeof progress] ?? 0;
+      startStage = Math.min(5, cleared + 1);
+    }
+    this.scene.start('Game', { world: this.world, mode: this.mode, stage: startStage });
   }
 }

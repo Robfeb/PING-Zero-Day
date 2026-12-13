@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config/constants';
 import { Logger } from '../utils/logger';
 
 export class UIScene extends Phaser.Scene {
@@ -24,55 +25,55 @@ export class UIScene extends Phaser.Scene {
     // Top HUD Glass Panel (Full-width sleek banner)
     const hudBar = this.add.graphics();
     hudBar.fillStyle(0x060c18, 0.88);
-    hudBar.fillRect(0, 0, 960, 32);
+    hudBar.fillRect(0, 0, GAME_WIDTH, 42);
 
     // Neon Bottom Border
-    hudBar.lineStyle(1.8, 0x00f0ff, 0.7);
-    hudBar.lineBetween(0, 32, 960, 32);
+    hudBar.lineStyle(2.2, 0x00f0ff, 0.7);
+    hudBar.lineBetween(0, 42, GAME_WIDTH, 42);
 
     // Decorative corner notches
     hudBar.fillStyle(0x00f0ff, 1);
-    hudBar.fillRect(0, 30, 16, 2);
-    hudBar.fillRect(944, 30, 16, 2);
+    hudBar.fillRect(0, 40, 20, 2);
+    hudBar.fillRect(GAME_WIDTH - 20, 40, 20, 2);
 
     // 1. Score Readout
-    this.add.text(14, 5, 'SCORE', {
+    this.add.text(18, 7, 'SCORE', {
       fontFamily: "'Orbitron', sans-serif",
-      fontSize: '8px',
+      fontSize: '10px',
       color: '#00f0ff',
       fontStyle: 'bold',
     });
-    this.scoreText = this.add.text(14, 14, '000000', {
+    this.scoreText = this.add.text(18, 19, '000000', {
       fontFamily: "'Orbitron', monospace",
-      fontSize: '13px',
+      fontSize: '16px',
       color: '#ffffff',
       fontStyle: 'bold',
     });
 
     // 2. Lives Display (5 Nodes)
-    this.add.text(116, 5, 'NODES (5)', {
+    this.add.text(150, 7, 'NODES (5)', {
       fontFamily: "'Orbitron', sans-serif",
-      fontSize: '8px',
+      fontSize: '10px',
       color: '#00f0ff',
       fontStyle: 'bold',
     });
     this.lifeIcons = [];
     for (let i = 0; i < 5; i++) {
       const icon = this.add
-        .image(124 + i * 18, 22, 'hero_life')
-        .setDisplaySize(16, 18)
+        .image(158 + i * 23, 29, 'hero_life')
+        .setDisplaySize(20, 23)
         .setAlpha(1);
       this.lifeIcons.push(icon);
     }
 
     // 3. Aim Mode Toggle Button (Default Vertical, V or T key)
     this.aimBtn = this.add
-      .text(250, 16, '⇡ AIM [V]', {
+      .text(320, 21, '⇡ AIM [V]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '9px',
+        fontSize: '11px',
         color: '#00f0ff',
         backgroundColor: '#0a1828',
-        padding: { x: 6, y: 4 },
+        padding: { x: 8, y: 5 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -87,17 +88,17 @@ export class UIScene extends Phaser.Scene {
 
     // 4. Central Mission Countdown Timer
     this.add
-      .text(335, 4, 'SYS.TIMER', {
+      .text(430, 5, 'SYS.TIMER', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '8px',
+        fontSize: '10px',
         color: '#9aa8b8',
       })
       .setOrigin(0.5, 0);
 
     this.timerText = this.add
-      .text(335, 14, '01:15', {
+      .text(430, 19, '01:15', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '13px',
+        fontSize: '16px',
         color: '#ffffff',
         fontStyle: 'bold',
       })
@@ -105,38 +106,38 @@ export class UIScene extends Phaser.Scene {
 
     // 5. Server Defense Indicator
     this.serverText = this.add
-      .text(415, 16, '', {
+      .text(530, 21, '', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '10px',
+        fontSize: '12px',
         color: '#39ff14',
         fontStyle: 'bold',
         backgroundColor: '#071810',
-        padding: { x: 5, y: 3 },
+        padding: { x: 7, y: 4 },
       })
       .setOrigin(0.5)
       .setVisible(false);
 
     // 6. Boss Objective Indicator (AI / DevOps modes)
     this.bossHudText = this.add
-      .text(505, 16, '', {
+      .text(650, 21, '', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '10px',
+        fontSize: '12px',
         color: '#c77dff',
         fontStyle: 'bold',
         backgroundColor: '#1b0928',
-        padding: { x: 5, y: 3 },
+        padding: { x: 7, y: 4 },
       })
       .setOrigin(0.5)
       .setVisible(false);
 
     // 7. Active Weapon Toggle Button (RJ45 Harpoon ⇄ PATCH Blaster)
     this.weaponBadge = this.add
-      .text(605, 16, '⚡ RJ45 [Q]', {
+      .text(790, 21, '⚡ RJ45 [Q]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '9px',
+        fontSize: '11px',
         color: '#ffd700',
         backgroundColor: '#0a1828',
-        padding: { x: 7, y: 4 },
+        padding: { x: 9, y: 5 },
         fontStyle: 'bold',
       })
       .setOrigin(0.5)
@@ -148,12 +149,12 @@ export class UIScene extends Phaser.Scene {
 
     // 8. Reset Level Button
     const resetBtn = this.add
-      .text(695, 16, '↺ RESET [R]', {
+      .text(905, 21, '↺ RESET [R]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '9px',
+        fontSize: '11px',
         color: '#ff8c00',
         backgroundColor: '#16120b',
-        padding: { x: 6, y: 4 },
+        padding: { x: 8, y: 5 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -164,12 +165,12 @@ export class UIScene extends Phaser.Scene {
 
     // 9. Diagnostics Logs Button
     this.logsBtn = this.add
-      .text(775, 16, '📋 LOGS [L]', {
+      .text(1010, 21, '📋 LOGS [L]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '9px',
+        fontSize: '11px',
         color: '#00f0ff',
         backgroundColor: '#071626',
-        padding: { x: 6, y: 4 },
+        padding: { x: 8, y: 5 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -180,12 +181,12 @@ export class UIScene extends Phaser.Scene {
 
     // 10. Audio / BGM Toggle Button (Random track each toggle)
     this.musicBtn = this.add
-      .text(855, 16, 'BGM ♫', {
+      .text(1110, 21, 'BGM ♫', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '9px',
+        fontSize: '11px',
         color: '#7cff6b',
         backgroundColor: '#0a1626',
-        padding: { x: 6, y: 4 },
+        padding: { x: 8, y: 5 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -205,12 +206,12 @@ export class UIScene extends Phaser.Scene {
 
     // 11. Pause Button
     this.pauseBtn = this.add
-      .text(935, 16, '||', {
+      .text(GAME_WIDTH - 25, 21, '||', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '12px',
+        fontSize: '15px',
         color: '#00f0ff',
         backgroundColor: '#0a1626',
-        padding: { x: 6, y: 3 },
+        padding: { x: 8, y: 4 },
       })
       .setOrigin(0.5)
       .setInteractive();
@@ -374,16 +375,16 @@ export class UIScene extends Phaser.Scene {
     }
 
     const game = this.scene.get('Game') as any;
-    const cx = 480;
-    const cy = 270;
-    const w = 880;
-    const h = 480;
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    const w = 1140;
+    const h = 620;
 
     this.logsModal = this.add.container(0, 0).setDepth(400);
 
     // Dark backdrop
     const scrim = this.add
-      .rectangle(cx, cy, 960, 540, 0x02050e, 0.9)
+      .rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x02050e, 0.9)
       .setInteractive();
     this.logsModal.add(scrim);
 
@@ -598,32 +599,32 @@ export class UIScene extends Phaser.Scene {
     this.pauseOverlay = this.add.container(0, 0).setDepth(300);
 
     const scrim = this.add
-      .rectangle(480, 270, 960, 540, 0x020610, 0.78)
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x020610, 0.78)
       .setInteractive();
     this.pauseOverlay.add(scrim);
 
     const panel = this.add.graphics();
     panel.fillStyle(0x061122, 0.96);
-    panel.fillRect(320, 190, 320, 150);
+    panel.fillRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 105, 420, 200);
     panel.lineStyle(2, 0x00f0ff, 0.9);
-    panel.strokeRect(320, 190, 320, 150);
+    panel.strokeRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 105, 420, 200);
 
     // Glowing corner notches
     panel.fillStyle(0x00f0ff, 1);
-    panel.fillRect(320, 190, 12, 3);
-    panel.fillRect(320, 190, 3, 12);
-    panel.fillRect(628, 190, 12, 3);
-    panel.fillRect(637, 190, 3, 12);
-    panel.fillRect(320, 337, 12, 3);
-    panel.fillRect(320, 328, 3, 12);
-    panel.fillRect(628, 337, 12, 3);
-    panel.fillRect(637, 328, 3, 12);
+    panel.fillRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 105, 16, 3);
+    panel.fillRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 - 105, 3, 16);
+    panel.fillRect(GAME_WIDTH / 2 + 194, GAME_HEIGHT / 2 - 105, 16, 3);
+    panel.fillRect(GAME_WIDTH / 2 + 207, GAME_HEIGHT / 2 - 105, 3, 16);
+    panel.fillRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 + 92, 16, 3);
+    panel.fillRect(GAME_WIDTH / 2 - 210, GAME_HEIGHT / 2 + 79, 3, 16);
+    panel.fillRect(GAME_WIDTH / 2 + 194, GAME_HEIGHT / 2 + 92, 16, 3);
+    panel.fillRect(GAME_WIDTH / 2 + 207, GAME_HEIGHT / 2 + 79, 3, 16);
     this.pauseOverlay.add(panel);
 
     const pauseTitle = this.add
-      .text(480, 225, '❚❚ MISSION PAUSED', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 55, '❚❚ MISSION PAUSED', {
         fontFamily: "'Orbitron', sans-serif",
-        fontSize: '18px',
+        fontSize: '24px',
         color: '#00f0ff',
         fontStyle: 'bold',
       })
@@ -631,13 +632,13 @@ export class UIScene extends Phaser.Scene {
     this.pauseOverlay.add(pauseTitle);
 
     const resumeBtn = this.add
-      .text(480, 278, '▶ RESUME MISSION [ P / ESC ]', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 15, '▶ RESUME MISSION [ P / ESC ]', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '12px',
+        fontSize: '15px',
         color: '#050c18',
         backgroundColor: '#00f0ff',
         fontStyle: 'bold',
-        padding: { x: 16, y: 8 },
+        padding: { x: 20, y: 10 },
       })
       .setOrigin(0.5)
       .setInteractive();

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_WIDTH, GAME_HEIGHT } from '../config/constants';
 
 export class TouchControls extends Phaser.Scene {
   constructor() {
@@ -72,20 +73,22 @@ export class TouchControls extends Phaser.Scene {
     };
 
     // Movement D-Pad on bottom-left
-    makeBtn(40, 455, '◀', 40, 44, () => game.inputDirection(-1), () => game.stopPlayer());
-    makeBtn(130, 455, '▶', 40, 44, () => game.inputDirection(1), () => game.stopPlayer());
-    makeBtn(85, 405, '▲', 44, 40, () => game.climbDirection(-1), () => game.stopPlayer());
-    makeBtn(85, 505, '▼', 44, 40, () => game.climbDirection(1), () => game.stopPlayer());
+    const baseY = GAME_HEIGHT - 90;
+    makeBtn(50, baseY, '◀', 52, 56, () => game.inputDirection(-1), () => game.stopPlayer());
+    makeBtn(170, baseY, '▶', 52, 56, () => game.inputDirection(1), () => game.stopPlayer());
+    makeBtn(110, baseY - 60, '▲', 56, 52, () => game.climbDirection(-1), () => game.stopPlayer());
+    makeBtn(110, baseY + 60, '▼', 56, 52, () => game.climbDirection(1), () => game.stopPlayer());
 
     // Dedicated Jump Button next to movement D-Pad
-    makeBtn(190, 455, '⤒ JUMP', 64, 44, () => game.jumpPlayer());
+    makeBtn(250, baseY, '⤒ JUMP', 80, 56, () => game.jumpPlayer());
 
     // Weapon Switch, Aim Mode Toggle, Diagnostics Logs & Multi-Directional FIRE cluster on bottom-right
-    makeBtn(585, 455, '📋 LOGS', 56, 44, () => (this.scene.get('UI') as any)?.toggleLogsModal());
-    makeBtn(650, 455, '⇄ WPN', 56, 44, () => game.toggleWeapon());
-    makeBtn(715, 455, '⇡ AIM', 56, 44, () => game.toggleAimMode());
-    makeBtn(780, 455, '↖', 40, 44, () => game.fire(-0.6));
-    makeBtn(850, 455, '⚡ FIRE', 80, 44, () => game.fire(0));
-    makeBtn(920, 455, '↗', 40, 44, () => game.fire(0.6));
+    const rightBase = GAME_WIDTH - 700;
+    makeBtn(rightBase, baseY, '📋 LOGS', 72, 56, () => (this.scene.get('UI') as any)?.toggleLogsModal());
+    makeBtn(rightBase + 82, baseY, '⇄ WPN', 72, 56, () => game.toggleWeapon());
+    makeBtn(rightBase + 164, baseY, '⇡ AIM', 72, 56, () => game.toggleAimMode());
+    makeBtn(rightBase + 246, baseY, '↖', 52, 56, () => game.fire(-0.6));
+    makeBtn(rightBase + 338, baseY, '⚡ FIRE', 100, 56, () => game.fire(0));
+    makeBtn(rightBase + 458, baseY, '↗', 52, 56, () => game.fire(0.6));
   }
 }

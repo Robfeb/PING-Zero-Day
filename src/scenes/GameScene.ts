@@ -12,7 +12,7 @@ import { SynthAudio } from '../audio/SynthAudio';
 import { Harpoon } from '../entities/Harpoon';
 import { ServerRack } from '../entities/ServerRack';
 import { PatchBullet } from '../entities/PatchBullet';
-import { setHighScore } from '../utils/storage';
+import { setHighScore, setStageCleared } from '../utils/storage';
 import { Logger } from '../utils/logger';
 
 export class GameScene extends Phaser.Scene {
@@ -37,10 +37,11 @@ export class GameScene extends Phaser.Scene {
   private freezeStart = 0;
   private clearing = false;
   private gameOverActive = false;
+  private continuesLeft = 3;
   private lastPopTime = 0;
   private comboCount = 0;
   private aimReticle?: Phaser.GameObjects.Image;
-  private lastPointerPos = { x: 480, y: 200 };
+  private lastPointerPos = { x: GAME_WIDTH / 2, y: 200 };
   private mouseAimActive = false;
   private aimMode: 'vertical' | 'angled' = 'vertical';
   private currentFloorY = FLOOR_Y;
@@ -78,21 +79,22 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  init(data: { world: WorldId; mode: GameMode }): void {
+  init(data: { world: WorldId; mode: GameMode; stage?: number }): void {
     this.world = data.world ?? 'cybersec';
     this.mode = data.mode ?? 'campaign';
     this.lives = 5;
     this.score = 0;
-    this.stage = 1;
+    this.stage = data.stage ?? 1;
     this.gameOverActive = false;
     this.comboCount = 0;
-    Logger.info(`Game initialized: Sector ${this.world}, Protocol ${this.mode}`);
+    this.continuesLeft = 3;
+    Logger.info(`Game initialized: Sector ${this.world}, Protocol ${this.mode}, Stage ${this.stage}`);
   }
 
   create(): void {
     this.lives = 5;
     this.score = 0;
-    this.stage = 1;
+    // stage is set in init(), don't reset here
     this.weapon = 'standard';
     this.remaining = 75;
     this.freezeUntil = 0;
@@ -122,7 +124,7 @@ export class GameScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       // Fire if clicked inside playing arena (below top HUD banner)
-      if (pointer.y > 38 && !this.gameOverActive) {
+      if (pointer.y > 48 && !this.gameOverActive) {
         if (this.aimMode === 'angled') {
           const dx = pointer.x - this.player.x;
           const dy = pointer.y - (this.player.y - 12);
@@ -202,9 +204,9 @@ export class GameScene extends Phaser.Scene {
 
     if (!this.antagonistText) {
       this.antagonistText = this.add
-        .text(GAME_WIDTH / 2, 48, defaultTitle, {
+        .text(GAME_WIDTH / 2, 66, defaultTitle, {
           fontFamily: "'Orbitron', 'Share Tech Mono', monospace",
-          fontSize: '11px',
+          fontSize: '14px',
           color: WORLDS[this.world].accentHex,
           fontStyle: 'bold',
         })
@@ -243,10 +245,10 @@ export class GameScene extends Phaser.Scene {
   private drawAntagonistBox(color: number): void {
     if (!this.antagonistBox) return;
     this.antagonistBox.clear();
-    const bx = GAME_WIDTH / 2 - 160;
-    const by = 35;
-    const bw = 320;
-    const bh = 26;
+    const bx = GAME_WIDTH / 2 - 213;
+    const by = 48;
+    const bw = 427;
+    const bh = 34;
 
     this.antagonistBox.fillStyle(0x060c16, 0.92);
     this.antagonistBox.fillRect(bx, by, bw, bh);
@@ -308,20 +310,20 @@ export class GameScene extends Phaser.Scene {
             worldHeight: GAME_HEIGHT,
             floorY: FLOOR_Y,
             platforms: [
-              { x: 250, y: 350, width: 160 },
-              { x: 710, y: 280, width: 180 },
+              { x: 333, y: 467, width: 213 },
+              { x: 947, y: 373, width: 240 },
             ],
             ladders: [
-              { x: 250, top: 350, bottom: FLOOR_Y },
-              { x: 710, top: 280, bottom: FLOOR_Y },
+              { x: 333, top: 467, bottom: FLOOR_Y },
+              { x: 947, top: 373, bottom: FLOOR_Y },
             ],
             orbs: [
-              { x: 300, y: 100, tier: 3 as Tier, vx: 100 },
-              { x: 700, y: 150, tier: 2 as Tier, vx: -120 },
+              { x: 400, y: 133, tier: 3 as Tier, vx: 100 },
+              { x: 933, y: 200, tier: 2 as Tier, vx: -120 },
             ],
             servers:
               this.stage % 2 === 0
-                ? [{ x: 480, hp: 4, label: `DEFEND-SRV ${this.stage}` }]
+                ? [{ x: GAME_WIDTH / 2, hp: 4, label: `DEFEND-SRV ${this.stage}` }]
                 : [],
           };
 
@@ -471,6 +473,11 @@ export class GameScene extends Phaser.Scene {
     this.bossBarGfx.strokeRect(bx, by, bw, bh);
   }
 
+  private hitStop(durationMs = 30): void {
+    this.physics.world.pause();
+    this.time.delayedCall(durationMs, () => this.physics.world.resume());
+  }
+
   private damageBoss(amount = 1): void {
     if (this.bossHp <= 0 || !this.bossSprite) return;
     this.bossHp = Math.max(0, this.bossHp - amount);
@@ -510,6 +517,7 @@ export class GameScene extends Phaser.Scene {
     if (this.bossHp <= 0) {
       this.audio.playBossDefeated();
       this.cameras.main.shake(0.018, 250);
+      this.hitStop(50);
       this.score += 5000;
       this.reactAntagonist(
         this.bossData?.type === 'tokens_core'
@@ -1438,6 +1446,11 @@ private popOrb(orb: Orb, index: number): void {
       this.cameras.main.shake(tier === 4 ? 0.005 : 0.003, 90);
     }
 
+    // Hit-stop on big impacts (Gate 1.5)
+    if (tier === 4) {
+      this.hitStop(40);
+    }
+
     orb.destroyIcon();
     orb.destroy();
     this.orbs.splice(index, 1);
@@ -1488,15 +1501,15 @@ private popOrb(orb: Orb, index: number): void {
         .setDepth(40);
 
       this.freezeBar = this.add
-        .rectangle(GAME_WIDTH / 2, 38, 280, 7, 0x00f0ff, 0.95)
+        .rectangle(GAME_WIDTH / 2, 52, 373, 9, 0x00f0ff, 0.95)
         .setOrigin(0.5)
         .setScrollFactor(0)
         .setDepth(41);
 
       this.freezeText = this.add
-        .text(GAME_WIDTH / 2, 24, '❄ TIME FREEZE ACTIVE // 10s', {
+        .text(GAME_WIDTH / 2, 32, '❄ TIME FREEZE ACTIVE // 10s', {
           fontFamily: "'Orbitron', 'Share Tech Mono', monospace",
-          fontSize: '11px',
+          fontSize: '14px',
           color: '#bdfcff',
           fontStyle: 'bold',
         })
@@ -1567,7 +1580,9 @@ private popOrb(orb: Orb, index: number): void {
     this.comboCount = 0;
 
     this.cameras.main.shake(0.016, 180);
+    this.cameras.main.flash(120, 255, 42, 85, false); // Red flash on damage (Gate 3.3)
     this.audio.playPlayerHit();
+    this.hitStop(35);
 
     // Update HUD telemetry immediately
     this.scene.get('UI').events.emit('hud', {
@@ -1628,6 +1643,29 @@ private popOrb(orb: Orb, index: number): void {
     const timeBonus = Math.ceil(this.remaining) * 10;
     this.score += timeBonus;
 
+    // GO → indicator (Gate 3.2)
+    const goDir = this.world === 'devops' ? 'GO →' : this.world === 'ai' ? 'GO ↑' : 'GO →';
+    const goText = this.add
+      .text(GAME_WIDTH - 80, GAME_HEIGHT / 2, goDir, {
+        fontFamily: "'Orbitron', sans-serif",
+        fontSize: '28px',
+        color: '#39ff14',
+        fontStyle: '900',
+        stroke: '#000000',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(85);
+    this.tweens.add({
+      targets: goText,
+      alpha: 0.3,
+      duration: 300,
+      yoyo: true,
+      repeat: 4,
+      onComplete: () => goText.destroy(),
+    });
+
     // Server defense survival bonus
     let serverBonus = 0;
     if (this.servers.length > 0) {
@@ -1637,19 +1675,23 @@ private popOrb(orb: Orb, index: number): void {
     }
 
     this.audio.playLevelClear();
+    this.cameras.main.flash(150, 57, 255, 20, false); // Green flash on stage clear (Gate 3.3)
     setHighScore(this.world, this.mode, this.score);
+    if (this.mode === 'campaign') {
+      setStageCleared(this.world, this.stage);
+    }
     Logger.info(`Stage cleared! Sector: ${this.world}, Stage: ${this.stage}, Score: ${this.score}`);
 
     const banner = this.add
-      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 450, 95, 0x060e1a, 0.95)
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 600, 125, 0x060e1a, 0.95)
       .setScrollFactor(0)
       .setStrokeStyle(2, WORLDS[this.world].accent)
       .setDepth(80);
 
     const clearText = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, 'STAGE DEPLOYED // ACCESS SECURED', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 26, 'STAGE DEPLOYED // ACCESS SECURED', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '15px',
+        fontSize: '20px',
         color: '#ffffff',
         fontStyle: 'bold',
       })
@@ -1663,9 +1705,9 @@ private popOrb(orb: Orb, index: number): void {
         : `TIME BONUS +${timeBonus}`;
 
     const bonusText = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 15, bonusMsg, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 20, bonusMsg, {
         fontFamily: "'Share Tech Mono', monospace",
-        fontSize: '13px',
+        fontSize: '17px',
         color: WORLDS[this.world].accentHex,
         fontStyle: 'bold',
       })
@@ -1712,28 +1754,28 @@ private popOrb(orb: Orb, index: number): void {
       .setDepth(100);
 
     this.add
-      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 480, 260, 0x08101e, 0.98)
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 640, 340, 0x08101e, 0.98)
       .setScrollFactor(0)
       .setStrokeStyle(2, 0xff2a55)
       .setDepth(101);
 
     this.add
-      .text(GAME_WIDTH / 2, 195, 'SYSTEM OVERRIDE', {
+      .text(GAME_WIDTH / 2, 260, 'SYSTEM OVERRIDE', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '32px',
+        fontSize: '42px',
         color: '#ff2a55',
         fontStyle: '900',
         stroke: '#000000',
-        strokeThickness: 5,
+        strokeThickness: 6,
       })
       .setScrollFactor(0)
       .setOrigin(0.5)
       .setDepth(102);
 
     this.add
-      .text(GAME_WIDTH / 2, 235, 'CRITICAL ZERO-DAY BREACH // ALL 5 NODES DOWN', {
+      .text(GAME_WIDTH / 2, 315, 'CRITICAL ZERO-DAY BREACH // ALL 5 NODES DOWN', {
         fontFamily: "'Share Tech Mono', monospace",
-        fontSize: '13px',
+        fontSize: '17px',
         color: '#ff8c00',
       })
       .setScrollFactor(0)
@@ -1741,9 +1783,9 @@ private popOrb(orb: Orb, index: number): void {
       .setDepth(102);
 
     this.add
-      .text(GAME_WIDTH / 2, 285, `FINAL SCORE: ${String(this.score).padStart(6, '0')}`, {
+      .text(GAME_WIDTH / 2, 380, `FINAL SCORE: ${String(this.score).padStart(6, '0')}`, {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '20px',
+        fontSize: '26px',
         color: '#ffffff',
         fontStyle: 'bold',
       })
@@ -1751,13 +1793,49 @@ private popOrb(orb: Orb, index: number): void {
       .setOrigin(0.5)
       .setDepth(102);
 
+    // Continues (Gate 2.3)
+    if (this.continuesLeft > 0) {
+      const contBtn = this.add
+        .text(GAME_WIDTH / 2, 440, `▶ CONTINUE (${this.continuesLeft}) [ENTER]`, {
+          fontFamily: "'Orbitron', monospace",
+          fontSize: '17px',
+          color: '#050a14',
+          backgroundColor: '#39ff14',
+          fontStyle: 'bold',
+          padding: { x: 24, y: 11 },
+        })
+        .setScrollFactor(0)
+        .setOrigin(0.5)
+        .setDepth(102)
+        .setInteractive();
+
+      contBtn.on('pointerover', () => contBtn.setBackgroundColor('#ffffff'));
+      contBtn.on('pointerout', () => contBtn.setBackgroundColor('#39ff14'));
+      contBtn.on('pointerdown', () => {
+        this.continuesLeft--;
+        this.lives = 3;
+        this.gameOverActive = false;
+        this.physics.world.resume();
+        this.loadStage();
+      });
+      this.input.keyboard?.once('keydown-ENTER', () => {
+        if (this.continuesLeft > 0 && this.gameOverActive) {
+          this.continuesLeft--;
+          this.lives = 3;
+          this.gameOverActive = false;
+          this.physics.world.resume();
+          this.loadStage();
+        }
+      });
+    }
+
     const menuButton = this.add
-      .text(GAME_WIDTH / 2, 345, '▶ RETURN TO TERMINAL', {
+      .text(GAME_WIDTH / 2, this.continuesLeft > 0 ? 505 : 460, '▶ RETURN TO TERMINAL', {
         fontFamily: "'Orbitron', monospace",
-        fontSize: '15px',
+        fontSize: '19px',
         color: '#050a14',
         backgroundColor: '#00f0ff',
-        padding: { x: 20, y: 10 },
+        padding: { x: 26, y: 13 },
       })
       .setScrollFactor(0)
       .setOrigin(0.5)
